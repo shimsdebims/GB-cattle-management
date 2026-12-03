@@ -24,7 +24,8 @@ import { useAuthState } from '../hooks/useAuth';
 
 export type MainTabParamList = {
   Dashboard: undefined;
-  Cattle: undefined;
+  /** `filter` opens the herd on one chip, e.g. from a dashboard tile. */
+  Cattle: { filter?: string } | undefined;
   Milk: undefined;
   Feeding: undefined;
   Financial: undefined;

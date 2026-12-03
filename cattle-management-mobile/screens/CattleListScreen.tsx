@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
@@ -11,7 +11,7 @@ import {
   View,
 } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
-import { useFocusEffect, useNavigation } from '@react-navigation/native';
+import { useFocusEffect, useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
 
 import SyncStatus from '../components/SyncStatus';
@@ -19,7 +19,7 @@ import { offlineApi } from '../services/offlineApi';
 import { useOfflineAPI } from '../hooks/useOfflineAPI';
 import { colors, healthColor, radius, spacing, statusColor } from '../constants/theme';
 import { CATTLE_STATUSES, type Cattle, type CattleStatus } from '../types';
-import type { RootStackParamList } from '../navigation/AppNavigator';
+import type { MainTabParamList, RootStackParamList } from '../navigation/AppNavigator';
 
 type Nav = StackNavigationProp<RootStackParamList>;
 
@@ -27,6 +27,8 @@ const ARCHIVED: CattleStatus[] = ['Sold', 'Deceased'];
 const FILTER_GROUPS = ['Herd', 'Archive', 'All'] as const;
 type HerdFilter = (typeof FILTER_GROUPS)[number] | CattleStatus;
 const FILTERS: HerdFilter[] = ['Herd', 'Archive', 'All', ...CATTLE_STATUSES.filter((st) => !ARCHIVED.includes(st))];
+const isHerdFilter = (value: unknown): value is HerdFilter =>
+  typeof value === 'string' && (FILTERS as string[]).includes(value);
 
 const CattleListScreen = () => {
   const navigation = useNavigation<Nav>();
@@ -38,6 +40,19 @@ const CattleListScreen = () => {
   const [search, setSearch] = useState('');
   // Default view is the working herd; sold and dead animals live in the Archive.
   const [statusFilter, setStatusFilter] = useState<HerdFilter>('Herd');
+
+  // A dashboard tile can open this screen on a chip (e.g. Inactive). Apply it
+  // once, then clear it so the next plain visit to the tab is not stuck on it.
+  const route = useRoute<RouteProp<MainTabParamList, 'Cattle'>>();
+  const requested = route.params?.filter;
+  useEffect(() => {
+    if (!requested) return;
+    if (isHerdFilter(requested)) {
+      setStatusFilter(requested);
+      setSearch('');
+    }
+    (navigation as unknown as { setParams: (p: object) => void }).setParams({ filter: undefined });
+  }, [requested, navigation]);
 
   const load = useCallback(async () => {
     try {
@@ -140,6 +155,9 @@ const CattleListScreen = () => {
         )}
       </View>
 
+      {/* Fixed-height strip: on iPhone Safari a bare horizontal ScrollView
+          was squashed to half height under the list. */}
+      <View style={styles.filterStrip}>
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
@@ -163,6 +181,7 @@ const CattleListScreen = () => {
           </TouchableOpacity>
         ))}
       </ScrollView>
+      </View>
 
       <FlatList
         data={visible}
@@ -301,11 +320,13 @@ const styles = StyleSheet.create({
   },
   searchInput: { flex: 1, color: colors.text, paddingVertical: spacing.md, fontSize: 15 },
 
-  filterScroll: { maxHeight: 52 },
+  filterStrip: { height: 56, flexShrink: 0 },
+  filterScroll: { flexGrow: 0, flexShrink: 0, height: 56 },
   filterRow: {
     gap: spacing.sm,
     paddingHorizontal: spacing.xl,
-    paddingVertical: spacing.md,
+    alignItems: 'center',
+    height: 56,
   },
   filter: {
     paddingHorizontal: spacing.md,
@@ -313,7 +334,8 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
     borderWidth: 1,
     borderColor: colors.borderStrong,
-    height: 30,
+    height: 32,
+    flexShrink: 0,
     justifyContent: 'center',
   },
   filterActive: { backgroundColor: colors.header, borderColor: colors.primary },

@@ -47,6 +47,55 @@
   </head>
 
   <body>
+    <script>
+      /*
+       * iPhone Safari keyboard fix.
+       * After typing in a pop-up (e.g. the reason for making a cow inactive),
+       * Safari could leave the page at its keyboard-open height: the app was
+       * cut in half with a grey gap underneath. Whenever no text field is
+       * focused, pin the page to the visible screen height and scroll back to
+       * the top. Nothing happens while he is typing.
+       */
+      (function () {
+        var vv = window.visualViewport;
+        var timer = null;
+        function typing() {
+          var el = document.activeElement;
+          return !!el && el.isConnected && /^(INPUT|TEXTAREA)$/.test(el.tagName);
+        }
+        function settle() {
+          clearTimeout(timer);
+          timer = setTimeout(function () {
+            if (typing()) return;
+            // Pinch-zoomed: the visible area is not the screen; leave it alone.
+            if (vv && Math.abs(vv.scale - 1) > 0.01) return;
+            var h = Math.round(vv ? vv.height : window.innerHeight);
+            if (h < 200) return;
+            ['html', 'body', '#root'].forEach(function (sel) {
+              var el = sel === 'html' ? document.documentElement : document.querySelector(sel);
+              if (el) el.style.height = h + 'px';
+            });
+            window.scrollTo(0, 0);
+          }, 120);
+        }
+        if (vv) vv.addEventListener('resize', settle);
+        window.addEventListener('resize', settle);
+        window.addEventListener('orientationchange', settle);
+        window.addEventListener('pageshow', settle);
+        document.addEventListener('focusout', settle);
+        // A pop-up closing removes its focused text field without a blur.
+        var hadField = false;
+        new MutationObserver(function () {
+          var now = typing();
+          if (hadField && !now) settle();
+          hadField = now;
+        }).observe(document.body, { childList: true, subtree: true });
+        document.addEventListener('focusin', function () {
+          hadField = typing();
+        });
+        settle();
+      })();
+    </script>
     <noscript>
       You need to enable JavaScript to run this app.
     </noscript>
