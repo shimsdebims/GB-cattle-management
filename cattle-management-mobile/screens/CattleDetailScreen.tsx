@@ -1,6 +1,7 @@
 import React, { useCallback, useState } from 'react';
 import {
   ActivityIndicator,
+  Keyboard,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -47,6 +48,7 @@ const CattleDetailScreen = () => {
   const [changingStatus, setChangingStatus] = useState(false);
 
   const changeStatus = async (target: 'Active' | 'Inactive', reason?: string) => {
+    Keyboard.dismiss();
     setChangingStatus(true);
     try {
       await offlineApi.updateCattle(cattleId, {
@@ -113,6 +115,7 @@ const CattleDetailScreen = () => {
         sale_price: price,
         buyer: buyer.trim() || undefined,
       });
+      Keyboard.dismiss();
       setShowSale(false);
       await load();
     } catch (err) {
@@ -436,7 +439,7 @@ const CattleDetailScreen = () => {
         visible={showInactive}
         animationType="slide"
         transparent
-        onRequestClose={() => setShowInactive(false)}
+        onRequestClose={() => { Keyboard.dismiss(); setShowInactive(false); }}
       >
         <KeyboardAvoidingView
           style={styles.overlay}
@@ -459,7 +462,7 @@ const CattleDetailScreen = () => {
               accessibilityLabel="Reason for inactive"
             />
             <View style={styles.sheetActions}>
-              <TouchableOpacity style={styles.cancelButton} onPress={() => setShowInactive(false)}>
+              <TouchableOpacity style={styles.cancelButton} onPress={() => { Keyboard.dismiss(); setShowInactive(false); }}>
                 <Text style={styles.cancelText}>Cancel</Text>
               </TouchableOpacity>
               <TouchableOpacity
@@ -478,7 +481,7 @@ const CattleDetailScreen = () => {
         </KeyboardAvoidingView>
       </Modal>
 
-      <Modal visible={showSale} animationType="slide" transparent onRequestClose={() => setShowSale(false)}>
+      <Modal visible={showSale} animationType="slide" transparent onRequestClose={() => { Keyboard.dismiss(); setShowSale(false); }}>
         <KeyboardAvoidingView
           style={styles.overlay}
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -514,7 +517,7 @@ const CattleDetailScreen = () => {
               placeholderTextColor={colors.textDisabled}
             />
             <View style={styles.sheetActions}>
-              <TouchableOpacity style={styles.cancelButton} onPress={() => setShowSale(false)}>
+              <TouchableOpacity style={styles.cancelButton} onPress={() => { Keyboard.dismiss(); setShowSale(false); }}>
                 <Text style={styles.cancelText}>Cancel</Text>
               </TouchableOpacity>
               <TouchableOpacity

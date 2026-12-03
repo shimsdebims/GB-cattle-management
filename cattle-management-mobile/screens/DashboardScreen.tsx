@@ -74,6 +74,9 @@ const DashboardScreen = () => {
   }
 
   const cattle = data?.cattle;
+  const openHerd = (filter: string) =>
+    navigation.navigate('MainTabs', { screen: 'Cattle', params: { filter } });
+  const openTab = (screen: 'Monthly' | 'Financial') => navigation.navigate('MainTabs', { screen });
   const milk = data?.milk_production;
   const money = data?.financial;
 
@@ -111,18 +114,17 @@ const DashboardScreen = () => {
         )}
 
         <Section title="Herd">
-          <Stat label="Total" value={cattle?.total_cattle ?? 0} icon="pets" color={colors.success} />
-          <Stat label="Active" value={cattle?.active_cattle ?? 0} icon="check-circle" color={colors.info} />
-          <Stat label="Healthy" value={cattle?.healthy_cattle ?? 0} icon="favorite" color={colors.primary} />
-          <Stat label="Pregnant" value={cattle?.pregnant_cattle ?? 0} icon="child-care" color={colors.warning} />
-          {(cattle?.inactive_cattle ?? 0) > 0 && (
-            <Stat
-              label="Inactive"
-              value={cattle?.inactive_cattle ?? 0}
-              icon="pause-circle-outline"
-              color={colors.textFaint}
-            />
-          )}
+          <Stat label="Total" value={cattle?.total_cattle ?? 0} icon="pets" color={colors.success} onPress={() => openHerd('Herd')} />
+          <Stat label="Active" value={cattle?.active_cattle ?? 0} icon="check-circle" color={colors.info} onPress={() => openHerd('Active')} />
+          <Stat
+            label="Inactive"
+            value={cattle?.inactive_cattle ?? 0}
+            icon="pause-circle-outline"
+            color={colors.textFaint}
+            onPress={() => openHerd('Inactive')}
+          />
+          <Stat label="Healthy" value={cattle?.healthy_cattle ?? 0} icon="favorite" color={colors.primary} onPress={() => openHerd('Herd')} />
+          <Stat label="Pregnant" value={cattle?.pregnant_cattle ?? 0} icon="child-care" color={colors.warning} onPress={() => openHerd('Herd')} />
         </Section>
 
         <Section title="Milk Production">
@@ -131,6 +133,7 @@ const DashboardScreen = () => {
             value={formatLiters(milk?.total_liters ?? 0)}
             icon="opacity"
             color={colors.cyan}
+            onPress={() => openTab('Monthly')}
             hint={`${milk?.production_records ?? 0} records`}
           />
           <Stat
@@ -138,12 +141,14 @@ const DashboardScreen = () => {
             value={formatLiters(milk?.average_daily_liters ?? 0)}
             icon="trending-up"
             color={colors.purple}
+            onPress={() => openTab('Monthly')}
             hint={`${milk?.recording_days ?? 0} days recorded`}
           />
         </Section>
 
         <Section title="Financial">
           <Stat
+            onPress={() => openTab('Financial')}
             label="Milk revenue"
             value={formatCurrency(money?.milk_revenue ?? 0)}
             icon="opacity"
@@ -151,18 +156,21 @@ const DashboardScreen = () => {
             hint={`@ ${formatCurrency(money?.milk_price_per_liter ?? 0)}/L`}
           />
           <Stat
+            onPress={() => openTab('Financial')}
             label="Other revenue"
             value={formatCurrency(money?.other_revenue ?? 0)}
             icon="sell"
             color={colors.purple}
           />
           <Stat
+            onPress={() => openTab('Financial')}
             label="Expenses"
             value={formatCurrency(money?.total_expenses ?? 0)}
             icon="receipt"
             color={colors.danger}
           />
           <Stat
+            onPress={() => openTab('Financial')}
             label="Net profit"
             value={formatCurrency(money?.net_profit ?? 0)}
             icon={(money?.net_profit ?? 0) >= 0 ? 'trending-up' : 'trending-down'}
@@ -210,25 +218,36 @@ const Stat = ({
   icon,
   color,
   hint,
+  onPress,
 }: {
   label: string;
   value: string | number;
   icon: keyof typeof MaterialIcons.glyphMap;
   color: string;
   hint?: string;
+  /** Tiles open the screen behind the number. */
+  onPress?: () => void;
 }) => (
-  <View style={[styles.card, { borderLeftColor: color }]}>
+  <TouchableOpacity
+    style={[styles.card, { borderLeftColor: color }]}
+    onPress={onPress}
+    disabled={!onPress}
+    activeOpacity={0.7}
+    accessibilityRole={onPress ? 'button' : undefined}
+    accessibilityLabel={`${label}: ${value}`}
+  >
     <View style={styles.cardHeader}>
       <MaterialIcons name={icon} size={20} color={color} />
       <Text style={styles.cardLabel} numberOfLines={1}>
         {label}
       </Text>
+      {onPress ? <MaterialIcons name="chevron-right" size={18} color={colors.textFaint} style={styles.cardChevron} /> : null}
     </View>
     <Text style={styles.cardValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
       {value}
     </Text>
     {hint ? <Text style={styles.cardHint}>{hint}</Text> : null}
-  </View>
+  </TouchableOpacity>
 );
 
 const Action = ({
@@ -295,6 +314,7 @@ const styles = StyleSheet.create({
   },
   cardHeader: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginBottom: spacing.sm },
   cardLabel: { fontSize: 13, color: colors.textMuted, flex: 1 },
+  cardChevron: { marginLeft: 'auto' },
   cardValue: { fontSize: 20, fontWeight: 'bold', color: colors.text },
   cardHint: { fontSize: 11, color: colors.textFaint, marginTop: 2 },
   actions: { flexDirection: 'row', justifyContent: 'space-between', gap: spacing.sm },
